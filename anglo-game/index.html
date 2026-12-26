@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Anglo Prev. Exams</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #050816; color: #e8ecff; overflow: hidden;
+    font-family: "Times New Roman", Times, serif;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; min-height: 2rem; }
+  button:active { transform: scale(0.98); }
+  .arcade { font-family: "Times New Roman", Times, serif; letter-spacing: 0.08em; }
+  #app {
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .hidden { display: none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { flex-shrink: 0; padding: 0 8px; }
+  #hudRow {
+    margin: 0 auto; width: 100%; max-width: 64rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0;
+    white-space: nowrap;
+  }
+  .hudLabel { color: #8b93b8; font-size: 11px; }
+  #scoreVal { color: #fcd34d; font-weight: 700; font-size: 16px; }
+  #lives { display: flex; align-items: center; gap: 2px; }
+  #lives svg { width: 14px; height: 14px; }
+  .hudStat { font-size: 12px; }
+  #timerText { width: 36px; flex-shrink: 0; text-align: right; font-size: 14px; font-weight: 700; }
+  .iconBtn {
+    width: 32px; flex-shrink: 0; border-radius: 8px; padding: 2px 0; font-size: 12px;
+    border: 1px solid #232a52; background: #0d1230;
+  }
+  #timerTrackWrap { margin: 0 auto; width: 100%; max-width: 64rem; padding-bottom: 4px; }
+  #timerTrack { height: 4px; overflow: hidden; border-radius: 999px; background: #1a2150; }
+  #timerBar { height: 100%; width: 100%; border-radius: 999px; background: #22d3ee; }
+
+  /* ---------- Question ---------- */
+  #questionWrap { flex-shrink: 0; padding: 0 8px; }
+  #questionBox {
+    margin: 0 auto; width: 100%; max-width: 64rem;
+    border-radius: 12px; border: 1px solid #232a52; background: rgba(13,18,48,0.8);
+    padding: 4px 12px;
+  }
+  #questionMeta {
+    margin: 0; text-align: center; font-size: 9px; font-weight: 700;
+    letter-spacing: 0.18em; color: #67e8f9;
+  }
+  #statement {
+    margin: 0; text-align: center; font-weight: 500; line-height: 1.3;
+    font-size: clamp(0.8125rem, 3.4vw, 1rem);
+  }
+
+  /* ---------- Playfield ---------- */
+  #playfield { position: relative; margin: 0 auto; min-height: 0; width: 100%; max-width: 64rem; flex: 1; }
+  #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #touchControls {
+    pointer-events: none; position: absolute; left: 0; right: 0;
+    bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) * 0);
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 0 12px;
+  }
+  #moveBtns { display: flex; gap: 8px; }
+  .moveBtn {
+    pointer-events: auto; width: 44px; height: 44px; border-radius: 16px; font-size: 20px;
+    border: 1px solid #232a52; background: rgba(13,18,48,0.6); backdrop-filter: blur(4px);
+  }
+  .moveBtn:active { background: rgba(26,33,80,0.8); }
+  #fireBtn {
+    pointer-events: auto; height: 44px; border-radius: 16px; padding: 0 24px;
+    background: rgba(251,191,36,0.85); font-size: 18px; font-weight: 700; color: #2b1d02;
+    box-shadow: 0 0 20px rgba(251,191,36,0.45); backdrop-filter: blur(4px);
+  }
+
+  /* ---------- Front page ---------- */
+  #startScreen { position: absolute; inset: 0; overflow-y: auto; background: rgba(5,8,22,0.6); }
+  #startInner {
+    position: relative; margin: 0 auto; display: flex; min-height: 100%; width: 100%; max-width: 56rem;
+    flex-direction: column; justify-content: center; padding: 6px 12px;
+  }
+  #muteBtnStart {
+    position: absolute; right: 16px; top: 12px; border-radius: 8px; padding: 4px 10px; font-size: 14px;
+    border: 1px solid #232a52; background: #0d1230;
+  }
+  #gameTitle { margin: 0; text-align: center; font-weight: 700; line-height: 1.05; font-size: clamp(1.3rem, 6vw, 3.25rem); padding: 0 40px; }
+  #gameTitle .t { color: #67e8f9; } #gameTitle .o { color: #8b93b8; } #gameTitle .f { color: #f472b6; }
+  #gameSub { margin: 6px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.4em; color: #fcd34d; }
+  #gameTag { margin: 4px 0 0; text-align: center; font-size: 12px; color: #8b93b8; }
+  .chooseHead { margin: 8px 0 0; text-align: center; font-size: 16px; font-weight: 700; letter-spacing: 0.12em; color: #fff; }
+  #partTabs { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabCard {
+    --tab: #22d3ee; --tabName: #67e8f9; --tabSoft: rgba(34,211,238,0.14);
+    --tabDark: #04222b; --tabGlow: rgba(34,211,238,0.65);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: 24px; border: 3px solid var(--tab); background: var(--tabSoft);
+    padding: 6px 6px; text-align: center; color: #e8ecff; width: 100%;
+  }
+  .tabCard .tabName { display: block; font-size: 16px; font-weight: 700; line-height: 1.15; color: var(--tabName); }
+  .tabCard .tabCount { display: block; font-size: 13px; font-weight: 600; color: #d6dbf5; }
+  .tabCard .tabBest { display: block; font-size: 11px; font-weight: 700; color: var(--tabName); }
+  .tabCard .tabPill {
+    margin-top: 2px; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--tab); color: var(--tabName);
+  }
+  .tabCard.selected {
+    border-color: #ffffff; background: var(--tab); color: var(--tabDark);
+    box-shadow: 0 0 34px var(--tabGlow), 0 0 0 2px var(--tabDark) inset;
+  }
+  .tabCard.selected .tabName { color: inherit; }
+  .tabCard.selected .tabCount { color: inherit; opacity: 0.85; }
+  .tabCard.selected .tabBest { color: inherit; opacity: 0.8; }
+  .tabCard.selected .tabPill { background: var(--tabDark); color: var(--tabName); border-color: transparent; }
+  #launchBtn {
+    margin-top: 8px; width: 100%; border-radius: 16px; background: #fbbf24; padding: 10px 8px;
+    font-size: 14px; font-weight: 700; line-height: 1.25; color: #2b1d02;
+    box-shadow: 0 0 30px rgba(251,191,36,0.55);
+  }
+  #howTo {
+    margin: 8px 0 0; padding: 0; list-style: none;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+    font-size: 11.5px; line-height: 1.3; color: #c3c9ea;
+  }
+  #howTo .ct { color: #67e8f9; } #howTo .cf { color: #f472b6; }
+  #controlsHint { margin: 4px 0 0; text-align: center; font-size: 11px; color: #8b93b8; }
+  #downloadBtn {
+    margin: 6px auto 0; display: block; border-radius: 12px; padding: 6px 16px;
+    border: 1px solid #232a52; background: rgba(13,18,48,0.9); color: #67e8f9; font-size: 13px; font-weight: 600;
+  }
+
+  /* ---------- Pause ---------- */
+  #pauseScreen {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(5,8,22,0.7); padding: 16px;
+  }
+  #pauseBox { width: 100%; max-width: 20rem; border-radius: 24px; border: 1px solid #232a52; background: rgba(13,18,48,0.95); padding: 24px; text-align: center; }
+  #pauseBox .pauseTitle { margin: 0; font-size: 24px; font-weight: 700; }
+  #resumeBtn { margin-top: 20px; width: 100%; border-radius: 16px; background: #22d3ee; padding: 14px 24px; font-weight: 700; color: #04222b; }
+  #quitBtn { margin-top: 12px; width: 100%; border-radius: 16px; border: 1px solid #232a52; padding: 14px 24px; color: #8b93b8; }
+
+  /* ---------- Feedback ---------- */
+  #feedbackScreen {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: rgba(5,8,22,0.55); padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+  }
+  #feedbackBox {
+    display: flex; max-height: calc(100dvh - 1rem); width: 100%; max-width: 48rem; flex-direction: column;
+    overflow: hidden; border-radius: 24px; border: 2px solid rgba(74,222,128,0.8);
+    background: rgba(13,18,48,0.97); padding: 12px 14px; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  }
+  #feedbackBox.bad { border-color: rgba(239,68,68,0.8); }
+  #feedbackBanner { flex-shrink: 0; border-radius: 16px; padding: 8px 12px; text-align: center; background: rgba(34,197,94,0.2); box-shadow: 0 0 28px rgba(74,222,128,0.45); }
+  #feedbackBox.bad #feedbackBanner { background: rgba(239,68,68,0.2); box-shadow: 0 0 28px rgba(248,113,113,0.45); }
+  #feedbackTitle { margin: 0; font-size: clamp(1.3rem, 6vw, 2.2rem); font-weight: 700; line-height: 1.15; letter-spacing: 0.04em; color: #4ade80; }
+  #feedbackBox.bad #feedbackTitle { color: #f87171; }
+  #feedbackDetail { margin: 4px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; color: #fff; }
+  #feedbackDetail .pts { white-space: nowrap; color: #fcd34d; }
+  #feedbackDetail .lifeLost { white-space: nowrap; color: #fca5a5; }
+  #feedbackJust {
+    margin: 10px 0 0; min-height: 0; overflow-y: auto;
+    font-size: clamp(0.8125rem, 0.5vw + 0.72rem, 1.0625rem); line-height: 1.42; color: #dfe4ff;
+  }
+  #nextBtn {
+    margin-top: 12px; width: 100%; flex-shrink: 0; border-radius: 16px; background: #fbbf24;
+    padding: 12px 24px; font-size: 16px; font-weight: 700; color: #2b1d02;
+    box-shadow: 0 0 24px rgba(251,191,36,0.45);
+  }
+
+  /* ---------- Game over ---------- */
+  #overScreen { position: absolute; inset: 0; overflow-y: auto; background: rgba(5,8,22,0.72); padding: 12px; }
+  #overBox { margin: 0 auto; width: 100%; max-width: 42rem; border-radius: 24px; border: 1px solid #232a52; background: rgba(13,18,48,0.97); padding: 20px; }
+  #overTitle { margin: 0; text-align: center; font-size: 30px; font-weight: 700; }
+  #overMeta { margin: 4px 0 0; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.14em; color: #67e8f9; }
+  #overMsg { margin: 8px 0 0; text-align: center; color: #8b93b8; }
+  #overStats { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+  .statBox { border-radius: 16px; background: #141b42; padding: 12px; }
+  .statBox .statVal { margin: 0; font-size: 24px; font-weight: 700; }
+  .statBox .statLab { margin: 0; font-size: 12px; color: #8b93b8; }
+  #newBest { margin: 12px 0 0; text-align: center; color: #fcd34d; }
+  #overBtns { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  #playAgainBtn { flex: 1; border-radius: 16px; background: #22d3ee; padding: 16px 24px; font-weight: 700; color: #04222b; box-shadow: 0 0 24px rgba(34,211,238,0.5); }
+  #replayMissedBtn { flex: 1; border-radius: 16px; background: #ec4899; padding: 16px 24px; font-weight: 700; color: #fff; box-shadow: 0 0 24px rgba(244,114,182,0.45); }
+  #choosePartBtn { margin-top: 12px; width: 100%; border-radius: 16px; border: 1px solid #232a52; padding: 12px 24px; color: #8b93b8; }
+  #reviewHead { margin: 24px 0 0; font-size: 16px; font-weight: 700; color: #f9a8d4; }
+  #reviewList { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  #reviewList li { border-radius: 16px; background: #10163a; padding: 16px; }
+  #reviewList .revStmt { margin: 0; font-weight: 500; line-height: 1.35; }
+  .revBadge { margin-right: 8px; border-radius: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; }
+  .revBadge.true { background: rgba(34,211,238,0.2); color: #67e8f9; }
+  .revBadge.false { background: rgba(236,72,153,0.2); color: #f9a8d4; }
+  #reviewList .revJust { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #c3c9ea; }
+  #flawless { margin: 24px 0 0; text-align: center; color: #67e8f9; }
+
+  @media (min-width: 640px) {
+    #hud { padding: 0 20px; }
+    #hudRow { gap: 12px; padding: 6px 0; }
+    .hudLabel { font-size: 16px; }
+    #scoreVal { font-size: 20px; }
+    #lives svg { width: 18px; height: 18px; }
+    .hudStat { font-size: 16px; }
+    #timerText { width: 48px; font-size: 18px; }
+    .iconBtn { width: auto; padding: 4px 10px; font-size: 14px; }
+    #questionWrap { padding: 0 20px; }
+    #questionBox { border-radius: 16px; padding: 8px 24px; }
+    #questionMeta { font-size: 12px; }
+    #statement { line-height: 1.375; }
+    #touchControls { padding: 0 20px; }
+    .moveBtn { width: 48px; height: 48px; }
+    #fireBtn { height: 48px; padding: 0 28px; }
+    #startInner { padding: 20px 24px; }
+    #muteBtnStart { right: 24px; }
+    #gameSub { font-size: 14px; }
+    #gameTag { margin-top: 8px; font-size: 16px; }
+    .chooseHead { margin-top: 24px; font-size: 24px; }
+    #partTabs { margin-top: 12px; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .tabCard { gap: 4px; padding: 18px 12px; }
+    .tabCard .tabName { font-size: 22px; }
+    .tabCard .tabCount { margin-top: 4px; font-size: 14px; }
+    .tabCard .tabBest { margin-top: 6px; font-size: 12px; }
+    .tabCard .tabPill { margin-top: 12px; padding: 6px 12px; font-size: 12px; }
+    #launchBtn { margin-top: 20px; padding: 16px 8px; font-size: 20px; }
+    #howTo { margin-top: 20px; gap: 6px 12px; font-size: 14px; }
+    #controlsHint { margin-top: 8px; font-size: 14px; }
+    #feedbackScreen { padding: 20px; }
+    #feedbackBox { max-height: calc(100dvh - 2.5rem); padding: 24px; }
+    #feedbackBanner { padding: 12px 16px; }
+    #feedbackDetail { font-size: 16px; }
+    #nextBtn { margin-top: 16px; padding: 14px 24px; font-size: 18px; }
+    #overScreen { padding: 20px; }
+    #overBox { padding: 28px; }
+    #overStats { grid-template-columns: repeat(4, 1fr); }
+    #overBtns { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud" class="hidden">
+    <div id="hudRow">
+      <div class="arcade"><span class="hudLabel">SCORE </span><span id="scoreVal">0</span></div>
+      <span id="lives" aria-label="4 lives remaining"></span>
+      <span class="arcade hudStat" id="streakStat" aria-label="Streak 0"><span style="color:#fb923c">▲</span> <span id="streakVal">0</span></span>
+      <span class="arcade hudStat" id="levelStat" aria-label="Level 1"><span class="hudLabel">LV </span><span id="levelVal">1</span></span>
+      <span class="arcade hudStat" id="countStat">1/10</span>
+      <span id="timerText" class="arcade" aria-label="Seconds left to answer"></span>
+      <button type="button" id="pauseBtn" class="iconBtn" aria-label="Pause game">❚❚</button>
+      <button type="button" id="muteBtn" class="iconBtn" aria-label="Mute sound">🔊</button>
+    </div>
+    <div id="timerTrackWrap">
+      <div id="timerTrack" role="progressbar" aria-label="Time remaining for this question"><div id="timerBar"></div></div>
+    </div>
+  </header>
+
+  <div id="questionWrap" class="hidden">
+    <div id="questionBox">
+      <p id="questionMeta" class="arcade"></p>
+      <p id="statement" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="playfield">
+    <canvas id="gameCanvas" aria-label="Space shooter playfield. Move with arrow keys or drag, shoot with spacebar, the fire button, or tap a TRUE or FALSE target."></canvas>
+
+    <div id="touchControls" class="hidden">
+      <div id="moveBtns">
+        <button type="button" id="leftBtn" class="moveBtn arcade" aria-label="Move ship left">◀</button>
+        <button type="button" id="rightBtn" class="moveBtn arcade" aria-label="Move ship right">▶</button>
+      </div>
+      <button type="button" id="fireBtn" class="arcade" aria-label="Fire">FIRE</button>
+    </div>
+
+    <div id="startScreen">
+      <div id="startInner">
+        <button type="button" id="muteBtnStart" aria-label="Mute sound">🔊</button>
+        <p id="gameTitle" class="arcade"><span class="t">Anglo</span> <span class="f">Prev. Exams</span></p>
+        <p id="gameSub" class="arcade">SPACE SHOOTER</p>
+        <p id="gameTag">Previous exams — shoot the <b style="color:#67e8f9">TRUE</b> or <b style="color:#f472b6">FALSE</b> saucer.</p>
+
+        <h1 class="chooseHead arcade">👇 CHOOSE YOUR EXAM</h1>
+        <div id="partTabs" role="tablist" aria-label="Choose an exam"></div>
+
+
+        <button type="button" id="launchBtn" class="arcade"></button>
+
+        <ul id="howTo">
+          <li>🚀 Shoot the <b class="ct">TRUE</b> or <b class="cf">FALSE</b> saucer.</li>
+          <li>⏱️ <b>30 seconds</b> per question.</li>
+          <li>💔 Wrong shot or timeout: lose 1 of <b>4 lives</b>.</li>
+          <li>🔢 Questions in order, with the justification after each shot.</li>
+        </ul>
+        <p id="controlsHint">⌨️ Arrow keys / WASD + Space to fire · Touch: drag to fly, tap a saucer to shoot it</p>
+        <button type="button" id="downloadBtn">⬇ Download this game as an HTML file</button>
+      </div>
+    </div>
+
+    <div id="pauseScreen" class="hidden">
+      <div id="pauseBox">
+        <p class="pauseTitle arcade">PAUSED</p>
+        <button type="button" id="resumeBtn" class="arcade">▶ RESUME</button>
+        <button type="button" id="quitBtn" class="arcade">QUIT — CHOOSE ANOTHER EXAM</button>
+      </div>
+    </div>
+
+    <div id="overScreen" class="hidden">
+      <div id="overBox">
+        <p id="overTitle" class="arcade"></p>
+        <p id="overMeta" class="arcade"></p>
+        <p id="overMsg"></p>
+        <div id="overStats">
+          <div class="statBox"><p class="statVal arcade" id="statScore" style="color:#fcd34d">0</p><p class="statLab">SCORE</p></div>
+          <div class="statBox"><p class="statVal arcade" id="statAccuracy">0%</p><p class="statLab" id="statAccuracyLab">ACCURACY</p></div>
+          <div class="statBox"><p class="statVal arcade" id="statStreak" style="color:#fb923c">0</p><p class="statLab">BEST STREAK</p></div>
+          <div class="statBox"><p class="statVal arcade" id="statBest" style="color:#67e8f9">0</p><p class="statLab" id="statBestLab">BEST SCORE</p></div>
+        </div>
+        <p id="newBest" class="arcade hidden">★ NEW BEST SCORE ★</p>
+        <div id="overBtns">
+          <button type="button" id="playAgainBtn" class="arcade">▶ PLAY AGAIN</button>
+          <button type="button" id="replayMissedBtn" class="arcade hidden"></button>
+        </div>
+        <button type="button" id="choosePartBtn" class="arcade">⇤ CHOOSE ANOTHER EXAM</button>
+        <div id="reviewWrap" class="hidden">
+          <h2 id="reviewHead" class="arcade"></h2>
+          <ul id="reviewList"></ul>
+        </div>
+        <p id="flawless" class="hidden">Flawless run — nothing missed. 🎯</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="feedbackScreen" class="hidden">
+  <div id="feedbackBox" role="alertdialog" aria-label="Answer feedback">
+    <div id="feedbackBanner">
+      <p id="feedbackTitle" class="arcade"></p>
+      <p id="feedbackDetail"></p>
+    </div>
+    <p id="feedbackJust"></p>
+    <button type="button" id="nextBtn" class="arcade"></button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* All 52 previous-exam questions, embedded so this single file works
+   fully offline: Midterm Exam 2026 (10), Midterm Exam 2025 (10),
+   Final Exam 2024 (10), Final Exam 2023 (9), Final Exam 2022 (5) and
+   Final Exam 2021 (8). Questions always play in their original order. */
+var DATA = {"e1":[{"section":"Midterm Exam 2026","qnum":1,"statement":"The U.S. government is a term that extends to the Executive Branch only.","answer":false,"justification":"The U.S. government is structured into three distinct branches: the legislative branch (Congress), the executive branch (headed by the President), and the judicial branch (the federal courts). The first three articles of the U.S. Constitution embody the doctrine of separation of powers, dividing the federal government among these three branches. Therefore, the term “U.S. government” extends to all three branches, not to the Executive Branch only.","id":1},{"section":"Midterm Exam 2026","qnum":2,"statement":"The US political system is based on the concept of checks and balance.","answer":true,"justification":"Checks and balances is a fundamental principle in the U.S. system. Each branch of government has specific powers to oversee, check, and limit the actions of the other branches, in order to prevent the concentration of power in any single branch and safeguard against abuses of authority. For example, although Congress legislates, the President can veto legislation, and Congress can in turn override the veto by a two-thirds vote; and while the President makes treaties, the Senate must give its consent for them to become effective.","id":2},{"section":"Midterm Exam 2026","qnum":3,"statement":"The US Congress has the right to enact laws and regulations in relation to Tax matters.","answer":true,"justification":"Under its taxing power, Congress has the exclusive right to impose (levy) taxes on persons and companies; the President does not have this power. Most taxes will be upheld if they bear a reasonable relationship to revenue production, although neither Congress nor the states may tax exports to foreign countries. Congress also has the spending power to spend the money collected from taxes to provide for the common defense and general welfare.","id":3},{"section":"Midterm Exam 2026","qnum":4,"statement":"The Judges are nominated by the House of Senate and such nomination is confirmed by the US President.","answer":false,"justification":"The process is the reverse. The U.S. President nominates the judges — for example, a candidate for the U.S. Supreme Court — and this process is called “nomination.” The House of Senate then performs what is called “confirmation.” Federal court judges are likewise nominated by the U.S. President and must be confirmed by the Senate. Because appointment requires both nomination by the President and confirmation by the Senate, it is described as a “joint appointment.”","id":4},{"section":"Midterm Exam 2026","qnum":5,"statement":"Treaty is the supreme law of the land.","answer":true,"justification":"Under the Supremacy Clause (Article 6, Clause 2), the U.S. Constitution, federal laws, and international treaties are the supreme law of the land. Treaties therefore hold this privileged status along with the Constitution and federal law, and all three sources supersede state laws: a state law is invalid if its terms are contrary to the provisions of a treaty.","id":5},{"section":"Midterm Exam 2026","qnum":6,"statement":"The U.S. Congress has the power to remove the U.S. president.","answer":true,"justification":"Congress can impeach and remove the President as a check on the executive branch. The President, Vice President, and all civil officers of the United States are subject to impeachment on grounds including treason, bribery, high crimes, and misdemeanors. A majority vote in the House is necessary to invoke the charges of impeachment, and a two- thirds vote in the Senate is necessary to convict and remove from office. Congress may remove executive officers only through this impeachment process.","id":6},{"section":"Midterm Exam 2026","qnum":7,"statement":"The Common law System is based on legislation as the primary source of law.","answer":false,"justification":"In the common law system, judicial precedents (judge-made law) are the primary source of law: court decisions in previous cases serve as the primary source under the principle of stare decisis. Written statutes exist but are generally considered a secondary source compared to judicial precedents. Accordingly, when a legal question arises, a common law lawyer first researches how similar cases have been decided by the courts. It is the civil law system, by contrast, that is primarily based on comprehensive, codified written statutes.","id":7},{"section":"Midterm Exam 2026","qnum":8,"statement":"The US Supreme Court has the right to exercise the judicial review of the statutes according to the US Constitution.","answer":false,"justification":"The Supreme Court exercises judicial review of the statutes. It may review the constitutionality of acts of the legislative and executive branches, and of state acts under the Supremacy Clause, nullifying actions found unconstitutional. However, this authority is not granted by the U.S. Constitution itself, which does not explicitly provide such authority to the Supreme Court. Judicial review was recognized in accordance with the Marbury v. Madison case of 1803, in which the Supreme Court itself recognized this jurisdiction. Therefore, the statement is incorrect insofar as it attributes the right to the Constitution.","id":8},{"section":"Midterm Exam 2026","qnum":9,"statement":"In civil law jurisdictions, the court precedents are not influential.","answer":true,"justification":"In civil law jurisdictions, the primary source of law is written statutes organized into comprehensive legal codes, and the law is created by the legislature, not the courts. Judges apply the law as written in the codes, and their decisions do not typically create new law. Nevertheless, past judicial decisions may be persuasive, even though they are not legally binding.","id":9},{"section":"Midterm Exam 2026","qnum":10,"statement":"The US Congress has the right to declare war.","answer":true,"justification":"Under its war and related powers, Congress has the power to declare war, raise and support armies, and provide and maintain a navy. U.S. presidents, though commander-in-chief of the armed forces, cannot declare war without approval from Congress; the President has no power to declare war, although he may act militarily in actual hostilities against the United States without a congressional declaration of war.","id":10}],"e2":[{"section":"Midterm Exam 2025","qnum":1,"statement":"A treaty is superior to the State law.","answer":true,"justification":"The Supremacy Clause of the U.S. Constitution explicitly establishes that international treaties, along with the Constitution and federal laws, constitute the \"Supreme Law of the Land.\" Because of this elevated status in the legal hierarchy, all three of these sources supersede state laws. Consequently, if a state law conflicts with the provisions of a valid treaty, the state law is rendered invalid.","id":11},{"section":"Midterm Exam 2025","qnum":2,"statement":"U.S. courts are allowed to exercise judicial review of the constitutionality of acts and laws by virtue of its judgment in Marbury vs. Madison.","answer":true,"justification":"The principle of judicial review was established by the Supreme Court’s decision in the landmark case of Marbury vs. Madison in 1803. In this judgment, the Court recognized its own authority to review the constitutionality of acts committed by the legislative and executive branches. The decision affirmed that the Constitution is superior to ordinary law, and therefore, the judiciary has the power to declare any law or government action void if it is found to be in conflict with the Constitution.","id":12},{"section":"Midterm Exam 2025","qnum":3,"statement":"In common law jurisdictions, judges make the law.","answer":true,"justification":"In the common law system, judges play a central and active role as creators of law, a concept often referred to as \"judge-made law.\" When a judge encounters a case for which there is no established precedent, they have the authority to create a new legal rule to resolve the dispute. Unlike the civil law system where judges primarily apply written codes, common law judges act as arbiters who both interpret legislation and refine legal principles through their rulings.","id":13},{"section":"Midterm Exam 2025","qnum":4,"statement":"The U.S. government is a term that extends to all branches (Executive — Judicial - Legislative).","answer":true,"justification":"In the United States legal system, the term \"government\" is a comprehensive concept that is broader than the executive authority alone. It explicitly encompasses all three distinct branches of authority: the executive branch, the legislative branch, and the judicial branch. This definition contrasts with many other countries where the term \"government\" refers specifically and solely to the executive authority, such as the ministries and the head of state.","id":14},{"section":"Midterm Exam 2025","qnum":5,"statement":"Marbury vs. Madison precedent applied the equal protection clause in the US Constitution.","answer":false,"justification":"The Marbury vs. Madison precedent did not apply the equal protection clause; rather, it established the judicial review principle. It centered on the conflict between the Judiciary Act of 1789 and Article III of the U.S. Constitution. The legal analysis focused on the supremacy of the Constitution, establishing that legislative acts must not violate constitutional provisions. The case is significant for establishing the principle of checks and balances and judicial review, not for issues related to equal protection.","id":15},{"section":"Midterm Exam 2025","qnum":6,"statement":"The three main legal families are common law, civil law, and Islamic law.","answer":true,"justification":"Globally, legal systems are broadly categorized into three main families, each representing a distinct tradition of creating, interpreting, and applying law. These families are the Common Law System, which originated in the UK; the Civil Law System, which has roots in Roman law; and the Islamic Law System, which is based on religious principles known as Sharia. Each system functions effectively within its specific national and cultural context.","id":16},{"section":"Midterm Exam 2025","qnum":7,"statement":"The common law jurisdiction depends on precedents as secondary source of law.","answer":false,"justification":"In common law jurisdictions, judicial precedents—also known as stare decisis or case law— serve as the primary source of law, not a secondary one. Decisions made by judges in previous cases are binding on future cases with similar circumstances. It is actually written statutes that are generally considered a secondary source of law in this system, often interpreted in the light of existing judicial precedents.","id":17},{"section":"Midterm Exam 2025","qnum":8,"statement":"Treaty is part of U.S. Law in light of the hierarchy of U.S. laws and regulations.","answer":true,"justification":"Treaties are a recognized and integral part of U.S. law, holding a privileged status within the legal hierarchy. Under the Supremacy Clause, treaties are considered the \"Supreme Law of the Land,\" ranking below the U.S. Constitution but superior to state laws. In relation to federal laws, conflicts are resolved based on the \"last in time\" rule, meaning a later ratified treaty can repeal inconsistent provisions of an earlier federal statute, and vice versa.","id":18},{"section":"Midterm Exam 2025","qnum":9,"statement":"The U.S. judiciary has the power to impeach the U.S. president.","answer":false,"justification":"The power to impeach and remove the President resides with the legislative branch (Congress), not the judiciary. The House of Representatives has the authority to invoke charges of impeachment through a majority vote, while the Senate requires a two-thirds vote to convict and remove the President from office. The judiciary's role in the system of checks and balances is to interpret laws and declare executive actions unconstitutional, but it does not conduct impeachment proceedings.","id":19},{"section":"Midterm Exam 2025","qnum":10,"statement":"Civil law System favors predictability and stability to the detriment of flexibility.","answer":true,"justification":"The Civil Law system relies heavily on comprehensive written codes, which ensures a high degree of stability and consistency in the law. However, because the law can only be changed through formal and often slow legislative amendment processes, the system is less flexible in responding to rapid societal changes. Therefore, civil law jurisdictions explicitly favor legal certainty, predictability, and stability, even if it comes at the detriment of flexibility.","id":20}],"e3":[{"section":"Final Exam 2024","qnum":1,"statement":"U.S. courts do not apply the doctrine of forum non convenience.","answer":false,"justification":"American courts explicitly apply the doctrine of forum non conveniens. This legal doctrine allows a court to dismiss a pending suit if it determines that there is a more appropriate tribunal available to adjudicate the dispute than the present court. This principle is utilized by U.S. courts to manage foreign cases effectively and applies to both domestic interstate disputes and international disputes, ensuring that cases are heard in the most suitable location.","id":21},{"section":"Final Exam 2024","qnum":2,"statement":"Foreign states may appear before US courts for their commercial acts.","answer":true,"justification":"Foreign states do not enjoy immunity when they engage in commercial activities, also known as private acts or Jure Gestionis. When a sovereign entity acts as a private legal actor in a commercial capacity, it may be sued in American courts on the same terms as a private party. The determination of whether an act is commercial depends upon the nature of the act itself rather than its ultimate governmental purpose, allowing courts to exercise jurisdiction over such matters.","id":22},{"section":"Final Exam 2024","qnum":3,"statement":"The U.S. judiciary has the power to impeach U.S. president.","answer":false,"justification":"The power to impeach and remove a President belongs to the legislative branch, not the judiciary. The House of Representatives has the sole authority to invoke charges of impeachment through a majority vote, while the Senate has the power to try, convict, and remove the President from office with a two-thirds vote. The judiciary’s role regarding the executive branch is limited to judicial review of actions and laws, rather than the political process of impeachment.","id":23},{"section":"Final Exam 2024","qnum":4,"statement":"Civil law System favors predictability and stability to the detriment of flexibility.","answer":true,"justification":"Civil law jurisdictions prioritize legal certainty, predictability, and stability, often at the cost of flexibility. Because the law is contained within comprehensive written codes, individuals can read the statutes to understand their rights, creating a high degree of certainty. However, because these laws can only be changed through a formal and often slow legislative amendment process, the system is less adaptable to rapid societal changes compared to the common law system.","id":24},{"section":"Final Exam 2024","qnum":5,"statement":"No one is above the law was established according to the Supreme Court ruling in the Brown case.","answer":false,"justification":"The principle that \"no one is above the law,\" including the President, was established by the Supreme Court in the Youngstown Sheet & Tube Co. v. Sawyer case (The Steel Seizure Case) of 1952, not the Brown case. The Youngstown decision ruled that the President does not possess undefined or inherent powers to seize private property without Congressional consent, reinforcing the Rule of Law even during times of national emergency.","id":25},{"section":"Final Exam 2024","qnum":6,"statement":"In common law jurisdictions, judges make the law.","answer":true,"justification":"In common law jurisdictions, judges play a central and active role as creators of law, a concept known as \"judge-made law.\" When a judge encounters a case where no established precedent exists, they have the authority to formulate a new legal rule to resolve the dispute. In this system, the judge acts as an arbiter who both interprets existing legislation and creates law, contrasting with the civil law judge who primarily applies written codes.","id":26},{"section":"Final Exam 2024","qnum":7,"statement":"The U.S. government is a term that extends to all branches (Executive - Judicial - Legislative).","answer":true,"justification":"In the United States legal system, the term \"government\" is a comprehensive concept that encompasses all three authorities: the executive authority, the legislative authority, and the judicial authority. This definition is broader than in many other countries, where \"government\" typically refers only to the executive branch. The U.S. government is structured into these three distinct branches, each with specific roles, rather than being limited to the administration or the presidency.","id":27},{"section":"Final Exam 2024","qnum":8,"statement":"The common law jurisdiction depends on precedents as secondary source of law.","answer":false,"justification":"In common law jurisdictions, judicial precedents (also known as stare decisis or case law) serve as the primary source of law, not a secondary one. Decisions made by judges in past cases are binding on future cases with similar circumstances. Written statutes do exist in this system, but they are generally considered a secondary source of law compared to judicial precedents and are often interpreted in the light of those precedents.","id":28},{"section":"Final Exam 2024","qnum":9,"statement":"Mootness means that the real controversy must exist at all stages of review.","answer":true,"justification":"Mootness is a legal concept requiring that a real controversy must exist at all stages of judicial review, not just when the complaint is filed. If the underlying dispute is resolved or the law in question ceases to exist during the process, the case is considered \"moot\" and must be dismissed. For a court to render a decision, the issue must remain live and contentious; otherwise, the court would be issuing an advisory opinion, which is prohibited.","id":29},{"section":"Final Exam 2024","qnum":10,"statement":"The US President has the right to negotiate and ratify international agreements with foreign powers.","answer":false,"justification":"While the President has the power to negotiate and enter into treaties, he does not have the sole authority to ratify them. Under the system of checks and balances, the legislative branch plays a crucial role; specifically, the Senate must give its consent by a two-thirds vote for a treaty to be ratified and effective. Therefore, the President negotiates the agreement, but the ratification process is contingent upon the approval of the Senate.","id":30}],"e4":[{"section":"Final Exam 2023","qnum":1,"statement":"The U.S. president does not have the right to veto any law issued from the congress.","answer":false,"justification":"The President possesses the power to veto acts of Congress. If the President disapproves of a legislative act, he has the authority to veto it, which prevents it from becoming law unless Congress overrides the veto. While this power is not absolute—requiring a two- thirds vote in each house of Congress to override—the initial right to veto is a fundamental power granted to the executive branch within the system of checks and balances.","id":31},{"section":"Final Exam 2023","qnum":2,"statement":"State Law prevails over Federal Law in case of contradiction before U.S. State Courts.","answer":false,"justification":"Under the Supremacy Clause of the U.S. Constitution, federal law is designated as the \"Supreme Law of the Land.\" There is a clear hierarchy where the Constitution and federal laws take precedence over state laws. Therefore, in any instance where a state law conflicts with a federal law, the federal law prevails and the state law is deemed invalid, regardless of whether the conflict is being adjudicated in a state or federal court.","id":32},{"section":"Final Exam 2023","qnum":3,"statement":"Foreign states may appear before U.S. courts for their public acts.","answer":false,"justification":"Foreign states enjoy sovereign immunity regarding their public acts, known as Jure Imperii or sovereign acts. These acts include official governmental decisions such as political or military actions. The U.S. courts are prohibited from reviewing the legality of these specific actions. Consequently, foreign governments cannot be compelled to appear in American courts to defend against lawsuits concerning their non-commercial, governmental functions.","id":33},{"section":"Final Exam 2023","qnum":4,"statement":"The press is under an obligation in U.S. law to publish truthful information.","answer":false,"justification":"In the landmark case New York Times Co. v. Sullivan, the Supreme Court established different standards for defamation (untrue statements) based on whether the subject is a public official or a private individual: - Public Officials/Figures: Because these individuals voluntarily enter the public affairs, the Court argues they must have \"thick skin.\" To win a defamation suit, they must prove \"actual malice\"—meaning the journalist intentionally published false information or acted with reckless disregard for the truth. This protects the press from \"honest mistakes\" and prevents a \"chilling effect,\" ensuring journalists are not too intimidated to criticize the government. - Private Individuals: Unlike public figures, regular people are considered to have \"thin skin\" and are more vulnerable. For these individuals, the press is held to a stricter standard of liability; if a publication prints false information about a private citizen, they are generally held liable without the plaintiff needing to prove actual malice.","id":34},{"section":"Final Exam 2023","qnum":5,"statement":"In New York Times case, actual malice is a requirement to prosecute journalists in relation to non-public figures.","answer":false,"justification":"The \"Actual Malice\" standard established in the New York Times Co. v. Sullivan case specifically applies to defamation suits brought by public officials and public figures. There is a distinction between public officials and regular people (non-public figures). Regular people have \"thin skin.\" For non-public figures, the burden of proof is lower; a newspaper can be held liable for publishing false information about them without the plaintiff needing to prove actual malice.","id":35},{"section":"Final Exam 2023","qnum":6,"statement":"U.S. congress may tax any person or activity in the U.S. or abroad.","answer":true,"justification":"Congress has the exclusive right to impose taxes. However, Congress is constitutionally prohibited from taxing exports to foreign countries. Regarding taxation abroad, the U.S. tax law applies to U.S. citizens (Americans) who work abroad, requiring them to report income which will be subject to the US Tax Laws.","id":36},{"section":"Final Exam 2023","qnum":7,"statement":"Brown case eliminated the discrimination against African American citizens.","answer":false,"justification":"The ruling in Brown case was specific to the field of education. The Supreme Court's decision did not overturn discrimination in other public places such as restaurants and toilets. Therefore, while Brown v. Board of Education was a significant step that abolished racial segregation in public schools, it did not completely eliminate discrimination against African American citizens in all sectors of society.","id":37},{"section":"Final Exam 2023","qnum":8,"statement":"According to U.S. constitution, state government may support religious schools.","answer":true,"justification":"Government support for religious schools is permissible if it satisfies the conditions of the \"Lemon Test\". This test requires that the aid must have a secular purpose, its primary effect must neither advance nor inhibit religion, and it must not result in excessive government entanglement. An example of valid support is giving funding to schools to buy math textbooks, which is considered a secular purpose.","id":38},{"section":"Final Exam 2023","qnum":9,"statement":"U.S. President has the right to appoint and remove the secretary of state from their office.","answer":true,"justification":"The President, as the head of the executive branch, has the power to appoint high-level executive officers, including Cabinet members like the Secretary of State, subject to the advice and consent of the Senate. The President can remove these purely executive officers at will, without needing any approval or interference from Congress, granting him full authority over their tenure.","id":39}],"e5":[{"section":"Final Exam 2022","qnum":1,"statement":"A treaty is the supreme law of the land.","answer":true,"justification":"Under the Supremacy Clause, the U.S. Constitution, federal laws, and international treaties constitute the \"Supreme Law of the Land.\" This means that these three sources of law supersede state laws, rendering any conflicting state law invalid. However, within this supreme hierarchy, the U.S. Constitution sits at the top, and treaties are not co-equal with it; a treaty cannot be inconsistent with the Constitution.","id":40},{"section":"Final Exam 2022","qnum":2,"statement":"U.S. courts are allowed to exercise judicial review of the constitutionality of acts and laws by virtue of its judgment in Roe vs. Wade case.","answer":false,"justification":"The power of judicial review was not established by the Roe v. Wade case, but rather by the landmark case of Marbury v. Madison in 1803. The U.S. Constitution does not explicitly grant this authority to the Supreme Court. Instead, the Court recognized its own jurisdiction to review the constitutionality of legislative and executive acts and declare them void if they violate the Constitution through the judgment rendered in Marbury v. Madison.","id":41},{"section":"Final Exam 2022","qnum":3,"statement":"Common law System favors predictability and stability to the detriment of flexibility.","answer":false,"justification":"It is the Civil Law system, not the Common Law system, that prioritizes predictability and stability over flexibility. The Civil Law system relies on written codes that change only through slow legislative processes. In contrast, the document describes the Common Law system as \"Dynamic and Flexible\" because judges can create new precedents and refine legal principles in response to new societal issues and court cases, allowing the law to evolve constantly.","id":42},{"section":"Final Exam 2022","qnum":4,"statement":"In civil law jurisdictions, judges make the law.","answer":false,"justification":"In Civil Law jurisdictions, the judge's role is defined primarily as an investigator and applicator of the law, rather than a creator of it. Judges in this system are tasked with identifying the correct articles from comprehensive written codes and applying them to the facts of the case. They enforce the law as written by the legislature, and unlike in the Common Law system, their decisions do not typically create new law or binding precedents.","id":43},{"section":"Final Exam 2022","qnum":5,"statement":"State Law prevails over Federal Law in case of contradiction before US State Courts.","answer":false,"justification":"Under the U.S. federal system, federal law takes precedence over state law in cases of conflict or inconsistency. The federal laws, along with the Constitution and treaties, are the supreme law of the land. Therefore, if a state law conflicts with a valid federal law, the state law is considered invalid and the federal law prevails, regardless of whether the issue is being heard in a state or federal court.","id":44}],"e6":[{"section":"Final Exam 2021","qnum":1,"statement":"US supreme court may issue advisory opinions upon request.","answer":false,"justification":"The U.S. Supreme Court does not issue advisory opinions. Under the US legal system, there must be a real dispute or \"case or controversy\" between parties for the court to intervene. A person cannot file a case simply because they do not understand a constitutional provision; the court only clarifies laws or constitutional questions within the context of a real, contentious case involving actual litigants.","id":45},{"section":"Final Exam 2021","qnum":2,"statement":"The US government is a term that includes the executive branch only.","answer":false,"justification":"In the United States legal system, the term \"government\" is a comprehensive concept that includes three distinct branches, not just the executive. Unlike in many other countries where \"government\" refers only to the executive authority, the American government encompasses the legislative authority (Congress), the executive authority (President and departments), and the judicial authority (Courts).","id":46},{"section":"Final Exam 2021","qnum":3,"statement":"Federal law prevails over state law in case of contradiction.","answer":true,"justification":"The United States operates as a federal system with a supremacy clause that dictates the hierarchy of laws. In cases of conflict or inconsistency between federal law and state law, federal law generally prevails and takes precedence. If a state law conflicts with a supreme federal law, the state law is considered invalid because the federal law is the supreme law of the land.","id":47},{"section":"Final Exam 2021","qnum":4,"statement":"Common law system favors predictability and stability to the detriment of flexibility.","answer":false,"justification":"It is the Civil Law system that favors predictability and stability to the detriment of flexibility because it relies on written codes. The Common Law system is actually characterized as dynamic and flexible. Because Common Law judges can respond to new societal issues and create new precedents in court cases, the system evolves constantly and adapts to address emerging problems relatively quickly.","id":48},{"section":"Final Exam 2021","qnum":5,"statement":"In civil law jurisdictions, judges make law.","answer":false,"justification":"In Civil Law jurisdictions, the judge's role is primarily that of an investigator and an applicator of the law, not a creator of it. Judges are tasked with identifying the correct articles from comprehensive legal codes and applying them to the facts of a case. They enforce the law as written by the legislature, and their decisions do not typically create new law or binding precedents as they do in the Common Law system.","id":49},{"section":"Final Exam 2021","qnum":6,"statement":"The three main legal families are common law, civil law and Roman law.","answer":false,"justification":"Globally, legal systems are categorized into three main families. The three main legal families identified are the Common Law System, the Civil Law System, and the Islamic Law System, which is based on religious principles known as Sharia and used in various forms in Muslim-majority countries. The Roman law is not considered a distinct modern family in this classification; rather, it is the root of the Civil Law system.","id":50},{"section":"Final Exam 2021","qnum":7,"statement":"A treaty may violate a constitutional clause.","answer":false,"justification":"Treaties are not co-equal with the Constitution, and a treaty may not be inconsistent with it. The U.S. Constitution, along with federal laws and treaties, represents the supreme law of the land, but the Constitution sits at the very top of the hierarchy. Therefore, constitutional rights cannot be abrogated by a treaty, and any treaty provision that conflicts with the Constitution is considered invalid.","id":51},{"section":"Final Exam 2021","qnum":8,"statement":"U.S courts are allowed to exercise judicial review of the constitutionality of acts and laws by virtue of an explicit clause in the US constitution.","answer":false,"justification":"The U.S. Constitution does not explicitly provide the authority for judicial review to the Supreme Court. This power was not written in the Constitution but was established and recognized by the Supreme Court itself in the landmark case Marbury v. Madison in 1803. Through this case, the Court asserted its power to review the constitutionality of acts by the legislative and executive branches and declare them void if they violate the Constitution.","id":52}]};
+
+var EXAMS = [
+  { id: 1, label: "Midterm Exam 2026", questions: DATA.e1 },
+  { id: 2, label: "Midterm Exam 2025", questions: DATA.e2 },
+  { id: 3, label: "Final Exam 2024", questions: DATA.e3 },
+  { id: 4, label: "Final Exam 2023", questions: DATA.e4 },
+  { id: 5, label: "Final Exam 2022", questions: DATA.e5 },
+  { id: 6, label: "Final Exam 2021", questions: DATA.e6 }
+];
+var ALL_RUNS = EXAMS;
+function runById(id) {
+  for (var i = 0; i < ALL_RUNS.length; i++) if (ALL_RUNS[i].id === id) return ALL_RUNS[i];
+  return EXAMS[0];
+}
+
+var TRUE_COLOR = "#22d3ee";
+var FALSE_COLOR = "#f472b6";
+var ANSWER_TIME_SECONDS = 30;
+var STARTING_LIVES = 4;
+
+/* ---------- storage (best score + mastery on this device only) ---------- */
+function storeGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+function storeSet(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* storage blocked: game still runs */ } }
+var PROGRESS_KEY = "anglo-prev-exams-progress-v1";
+function loadProgress() {
+  try {
+    var raw = storeGet(PROGRESS_KEY);
+    var parsed = raw ? JSON.parse(raw) : null;
+    return (parsed && typeof parsed === "object") ? parsed : {};
+  } catch (e) { return {}; }
+}
+var progress = loadProgress();
+function progressFor(runId) {
+  if (!progress[runId]) progress[runId] = { best: 0, mastery: {} };
+  if (!progress[runId].mastery) progress[runId].mastery = {};
+  return progress[runId];
+}
+function saveProgress() { storeSet(PROGRESS_KEY, JSON.stringify(progress)); }
+function masteredCount(run) {
+  var m = progressFor(run.id).mastery, n = 0;
+  run.questions.forEach(function (q) {
+    var row = m[q.id];
+    if (row && row.c >= 2 && row.c > row.w) n++;
+  });
+  return n;
+}
+function recordAnswer(runId, questionId, correct) {
+  var p = progressFor(runId);
+  if (!p.mastery[questionId]) p.mastery[questionId] = { c: 0, w: 0 };
+  if (correct) p.mastery[questionId].c++; else p.mastery[questionId].w++;
+  saveProgress();
+}
+function finishRun(runId, score) {
+  var p = progressFor(runId);
+  var isNewBest = score > p.best;
+  if (isNewBest) p.best = score;
+  saveProgress();
+  return isNewBest;
+}
+
+/* ---------- state ---------- */
+var selectedPart = (function () {
+  var v = Number(storeGet("anglo-prev-exams-selected"));
+  return (v >= 1 && v <= 6) ? v : 1;
+})();
+var muted = storeGet("anglo-prev-exams-muted") === "1";
+
+var G = {
+  phase: "start", part: selectedPart, queue: [], index: 0,
+  score: 0, lives: STARTING_LIVES, streak: 0, bestStreak: 0,
+  correctCount: 0, missed: [], timeLeft: ANSWER_TIME_SECONDS, timeTotal: ANSWER_TIME_SECONDS,
+  hitFlash: null, ship: { x: 0.5, y: 0.94 }, dragTarget: null,
+  bullets: [], particles: [], floaters: [], stars: [], keys: {},
+  firing: false, fireLock: false, lastFire: 0,
+  shake: 0, flash: 0, flashColor: "255,60,60", t: 0, w: 0, h: 0,
+  pendingOver: false, completedAll: false
+};
+var feedback = null;
+var finalStats = null;
+var isNewBest = false;
+
+function $(id) { return document.getElementById(id); }
+var els = {};
+["hud","scoreVal","lives","streakStat","streakVal","levelStat","levelVal","countStat","timerText","timerBar",
+ "pauseBtn","muteBtn","muteBtnStart","questionWrap","questionMeta","statement","playfield","gameCanvas",
+ "touchControls","leftBtn","rightBtn","fireBtn","startScreen","partTabs","launchBtn",
+ "downloadBtn","pauseScreen","resumeBtn","quitBtn","feedbackScreen","feedbackBox","feedbackTitle",
+ "feedbackDetail","feedbackJust","nextBtn","overScreen","overTitle","overMeta","overMsg","statScore",
+ "statAccuracy","statAccuracyLab","statStreak","statBest","statBestLab","newBest","playAgainBtn",
+ "replayMissedBtn","choosePartBtn","reviewWrap","reviewHead","reviewList","flawless"
+].forEach(function (id) { els[id] = $(id); });
+
+function levelOf(index) { return Math.floor(index / 10) + 1; }
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/* ---------- audio ---------- */
+var audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    } catch (e) { /* no audio */ }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function tone(freqFrom, freqTo, dur, type, gainPeak, delay) {
+  if (!audioCtx || muted) return;
+  var t0 = audioCtx.currentTime + (delay || 0);
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqFrom, t0);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqTo), t0 + dur);
+  gain.gain.setValueAtTime(gainPeak, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+function noiseBurst(dur, gainPeak) {
+  if (!audioCtx || muted) return;
+  var len = Math.floor(audioCtx.sampleRate * dur);
+  var buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  var data = buffer.getChannelData(0);
+  for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  var filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + dur);
+  var gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(gainPeak, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  src.start();
+}
+var sfx = {
+  laser: function () { tone(880, 220, 0.14, "square", 0.05); },
+  explosion: function () { noiseBurst(0.45, 0.22); },
+  correct: function () { tone(660, 660, 0.12, "sine", 0.12); tone(990, 990, 0.18, "sine", 0.12, 0.1); },
+  wrong: function () { tone(200, 90, 0.35, "sawtooth", 0.1); },
+  levelUp: function () {
+    tone(523, 523, 0.1, "triangle", 0.12);
+    tone(659, 659, 0.1, "triangle", 0.12, 0.09);
+    tone(784, 784, 0.16, "triangle", 0.12, 0.18);
+  }
+};
+
+/* ---------- HUD / screens ---------- */
+var HEART = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+function syncHud() {
+  els.scoreVal.textContent = G.score;
+  var hearts = "";
+  for (var i = 0; i < STARTING_LIVES; i++) {
+    var filled = i < G.lives;
+    hearts += '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (filled ? "#f472b6" : "none") +
+      '" stroke="' + (filled ? "#f472b6" : "#3b4470") + '" stroke-width="2"><path d="' + HEART + '"/></svg>';
+  }
+  els.lives.innerHTML = hearts;
+  els.lives.setAttribute("aria-label", G.lives + " lives remaining");
+  els.streakVal.textContent = G.streak;
+  els.streakStat.setAttribute("aria-label", "Streak " + G.streak);
+  els.levelVal.textContent = levelOf(G.index);
+  els.levelStat.setAttribute("aria-label", "Level " + levelOf(G.index));
+  var total = G.queue.length || runById(G.part).questions.length;
+  els.countStat.textContent = Math.min(G.index + 1, total) + "/" + total;
+}
+function syncMute() {
+  var icon = muted ? "🔇" : "🔊";
+  var label = muted ? "Unmute sound" : "Mute sound";
+  els.muteBtn.textContent = icon; els.muteBtn.setAttribute("aria-label", label);
+  els.muteBtnStart.textContent = icon; els.muteBtnStart.setAttribute("aria-label", label);
+}
+function setPhase(p) {
+  G.phase = p;
+  els.hud.classList.toggle("hidden", p === "start");
+  els.questionWrap.classList.toggle("hidden", p === "start");
+  els.touchControls.classList.toggle("hidden", p === "start");
+  els.startScreen.classList.toggle("hidden", p !== "start");
+  els.pauseScreen.classList.toggle("hidden", p !== "paused");
+  els.feedbackScreen.classList.toggle("hidden", !(p === "feedback" && feedback));
+  els.overScreen.classList.toggle("hidden", !(p === "over" && finalStats));
+  els.pauseBtn.classList.toggle("hidden", !(p === "playing" || p === "paused"));
+  els.pauseBtn.textContent = p === "paused" ? "▶" : "❚❚";
+  els.pauseBtn.setAttribute("aria-label", p === "paused" ? "Resume game" : "Pause game");
+  if (p === "start") renderFrontPage();
+}
+
+/* ---------- front page ---------- */
+function bestLine(run, activeWhenEmpty) {
+  var best = progressFor(run.id).best || 0;
+  var mastered = masteredCount(run);
+  if (best > 0) return "★ BEST " + best + (mastered > 0 ? " · MASTERED " + mastered + "/" + run.questions.length : "");
+  return activeWhenEmpty ? "✓ SELECTED" : "NO SCORE YET";
+}
+/* One distinct color per exam tab: bright fill, light name tint,
+   soft unselected background, dark text on the bright fill, and glow. */
+var EXAM_TAB_COLORS = {
+  1: { tab: "#22d3ee", name: "#67e8f9", soft: "rgba(34,211,238,0.14)", dark: "#04222b", glow: "rgba(34,211,238,0.65)" },
+  2: { tab: "#a78bfa", name: "#c4b5fd", soft: "rgba(167,139,250,0.16)", dark: "#22103d", glow: "rgba(167,139,250,0.65)" },
+  3: { tab: "#4ade80", name: "#86efac", soft: "rgba(74,222,128,0.14)", dark: "#052e16", glow: "rgba(74,222,128,0.6)" },
+  4: { tab: "#fbbf24", name: "#fcd34d", soft: "rgba(251,191,36,0.14)", dark: "#2b1d02", glow: "rgba(251,191,36,0.65)" },
+  5: { tab: "#f472b6", name: "#f9a8d4", soft: "rgba(244,114,182,0.15)", dark: "#330a1e", glow: "rgba(244,114,182,0.65)" },
+  6: { tab: "#2dd4bf", name: "#5eead4", soft: "rgba(45,212,191,0.14)", dark: "#04211d", glow: "rgba(45,212,191,0.6)" }
+};
+function renderFrontPage() {
+  var html = "";
+  EXAMS.forEach(function (exam) {
+    var active = exam.id === selectedPart;
+    var c = EXAM_TAB_COLORS[exam.id] || EXAM_TAB_COLORS[1];
+    html += '<button type="button" role="tab" aria-selected="' + active + '" aria-label="' + esc(exam.label) +
+      '" data-run="' + exam.id + '" class="tabCard' + (active ? " selected" : "") + '"' +
+      ' style="--tab:' + c.tab + ";--tabName:" + c.name + ";--tabSoft:" + c.soft +
+      ";--tabDark:" + c.dark + ";--tabGlow:" + c.glow + '">' +
+      '<span class="tabName arcade">' + esc(exam.label) + "</span>" +
+      '<span class="tabCount">' + exam.questions.length + " questions</span>" +
+      '<span class="tabBest arcade">' + esc(bestLine(exam, false)) + "</span>" +
+      '<span class="tabPill arcade" aria-hidden="true">' + (active ? "✓ SELECTED" : "TAP TO CHOOSE") + "</span></button>";
+  });
+  els.partTabs.innerHTML = html;
+  var run = runById(selectedPart);
+  els.launchBtn.textContent = "▶ LAUNCH " + run.label.toUpperCase() + " — " + run.questions.length + " QUESTIONS";
+  var lc = EXAM_TAB_COLORS[run.id] || EXAM_TAB_COLORS[1];
+  els.launchBtn.style.background = lc.tab;
+  els.launchBtn.style.color = lc.dark;
+  els.launchBtn.style.boxShadow = "0 0 30px " + lc.glow;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-run]"), function (btn) {
+    btn.addEventListener("click", function () {
+      ensureAudio();
+      selectPart(Number(btn.getAttribute("data-run")));
+    });
+  });
+}
+function selectPart(runId) {
+  if (G.phase === "playing" || G.phase === "feedback" || G.phase === "paused") return;
+  selectedPart = runId;
+  storeSet("anglo-prev-exams-selected", String(runId));
+  resetToStart(runId);
+}
+function resetToStart(runId) {
+  G.part = runId; G.queue = []; G.index = 0; G.score = 0;
+  G.lives = STARTING_LIVES; G.streak = 0; G.missed = [];
+  G.bullets = []; G.firing = false; G.hitFlash = null;
+  feedback = null; finalStats = null; isNewBest = false;
+  els.statement.textContent = "";
+  syncHud();
+  setPhase("start");
+}
+
+/* ---------- game flow ---------- */
+function beginQuestion() {
+  var q = G.queue[G.index];
+  if (!q) return;
+  G.timeTotal = ANSWER_TIME_SECONDS;
+  G.timeLeft = G.timeTotal;
+  G.hitFlash = null;
+  G.bullets = [];
+  G.firing = false;
+  var run = runById(G.part);
+  els.questionMeta.textContent = run.label.toUpperCase() + " · QUESTION " + (G.index + 1) + " OF " + G.queue.length;
+  els.statement.textContent = q.statement;
+  syncHud();
+}
+function startRun(pool, runId) {
+  ensureAudio();
+  G.part = runId;
+  selectedPart = runId;
+  storeSet("anglo-prev-exams-selected", String(runId));
+  /* No shuffling: questions always appear in their original PDF order. */
+  G.queue = pool.slice().sort(function (a, b) { return a.id - b.id; });
+  G.index = 0; G.score = 0; G.lives = STARTING_LIVES;
+  G.streak = 0; G.bestStreak = 0; G.correctCount = 0; G.missed = [];
+  G.particles = []; G.floaters = [];
+  G.pendingOver = false; G.completedAll = false;
+  G.ship = { x: 0.5, y: 0.94 };
+  feedback = null; finalStats = null; isNewBest = false;
+  beginQuestion();
+  setPhase("playing");
+}
+function explode(x, y, color, count) {
+  for (var i = 0; i < (count || 42); i++) {
+    var angle = Math.random() * Math.PI * 2;
+    var speed = 40 + Math.random() * 260;
+    G.particles.push({
+      x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 0, maxLife: 0.45 + Math.random() * 0.6,
+      color: Math.random() < 0.3 ? "#fbbf24" : color,
+      size: 1.5 + Math.random() * 3
+    });
+  }
+}
+function resolveRound(chosen, hitX, hitY) {
+  if (G.phase !== "playing") return;
+  var q = G.queue[G.index];
+  if (!q) return;
+  var correct = chosen !== null && chosen === q.answer;
+  var points = 0;
+  if (correct) {
+    G.streak += 1;
+    G.bestStreak = Math.max(G.bestStreak, G.streak);
+    G.correctCount += 1;
+    var timeBonus = Math.round((G.timeLeft / G.timeTotal) * 100);
+    var streakBonus = Math.min(G.streak - 1, 10) * 10;
+    points = 100 + timeBonus + streakBonus;
+    G.score += points;
+    G.flash = 0.22; G.flashColor = "74,222,128";
+    sfx.correct();
+    if (hitX !== undefined) G.floaters.push({ x: hitX, y: hitY - 30, text: "+" + points, color: "#fbbf24", life: 0 });
+  } else {
+    G.streak = 0;
+    G.lives -= 1;
+    G.missed.push(q);
+    G.shake = 14;
+    G.flash = 0.4; G.flashColor = "255,60,60";
+    sfx.wrong();
+  }
+  if (chosen !== null && hitX !== undefined) {
+    explode(hitX, hitY, correct ? "#4ade80" : "#f87171", correct ? 52 : 34);
+    G.hitFlash = { x: hitX, y: hitY, correct: correct };
+    G.floaters.push({
+      x: hitX, y: hitY - 64,
+      text: correct ? "✓ CORRECT!" : "✗ INCORRECT",
+      color: correct ? "#4ade80" : "#f87171", life: 0
+    });
+    sfx.explosion();
+  } else {
+    G.hitFlash = null;
+  }
+  recordAnswer(G.part, q.id, correct);
+  var isLast = G.index >= G.queue.length - 1;
+  G.pendingOver = G.lives <= 0 || isLast;
+  G.completedAll = isLast && G.lives > 0;
+  G.firing = false;
+  feedback = { question: q, chosen: chosen, correct: correct, points: points, lastOne: G.pendingOver };
+  syncHud();
+  renderFeedback();
+  setPhase("feedback");
+  els.nextBtn.focus();
+}
+function renderFeedback() {
+  var f = feedback;
+  els.feedbackBox.classList.toggle("bad", !f.correct);
+  els.feedbackBox.setAttribute("aria-label", f.correct ? "Correct answer" : "Incorrect answer");
+  els.feedbackTitle.textContent = f.correct ? "✓ CORRECT!" : (f.chosen === null ? "⏰ TIME'S UP!" : "✗ INCORRECT");
+  var detail;
+  if (f.correct && f.chosen !== null) {
+    detail = "You hit " + (f.chosen ? "TRUE" : "FALSE") + " — that's the correct answer. " +
+      '<span class="pts arcade">· +' + f.points + " pts</span>";
+  } else if (f.chosen !== null) {
+    detail = "You hit " + (f.chosen ? "TRUE" : "FALSE") + " — the correct answer is " +
+      (f.question.answer ? "TRUE" : "FALSE") + ". " +
+      '<span class="lifeLost arcade">· −1 life · ' + G.lives + " left</span>";
+  } else {
+    detail = "Counted as incorrect — the correct answer is " + (f.question.answer ? "TRUE" : "FALSE") + ". " +
+      '<span class="lifeLost arcade">· −1 life · ' + G.lives + " left</span>";
+  }
+  els.feedbackDetail.innerHTML = detail;
+  els.feedbackJust.textContent = f.question.justification;
+  var jlen = f.question.justification.length;
+  els.feedbackJust.style.fontSize = jlen > 800 ? "12.5px" : jlen > 550 ? "13px" : "";
+  els.feedbackJust.style.lineHeight = jlen > 550 ? "1.38" : "";
+  els.feedbackJust.scrollTop = 0;
+  els.nextBtn.textContent = f.lastOne ? "SEE RESULTS ▶" : "NEXT QUESTION ▶";
+}
+function nextAfterFeedback() {
+  if (G.phase !== "feedback") return;
+  feedback = null;
+  if (G.pendingOver) {
+    finalStats = {
+      score: G.score, correct: G.correctCount, answered: G.index + 1,
+      bestStreak: G.bestStreak, completedAll: G.completedAll
+    };
+    isNewBest = finishRun(G.part, G.score);
+    renderOver();
+    setPhase("over");
+    els.overScreen.scrollTop = 0;
+    return;
+  }
+  var prevLevel = levelOf(G.index);
+  G.index += 1;
+  beginQuestion();
+  setPhase("playing");
+  if (levelOf(G.index) > prevLevel) {
+    sfx.levelUp();
+    G.floaters.push({ x: G.w / 2, y: G.h * 0.45, text: "LEVEL " + levelOf(G.index), color: "#fbbf24", life: 0 });
+  }
+}
+function renderOver() {
+  var run = runById(G.part);
+  var accuracy = finalStats.answered > 0 ? Math.round((finalStats.correct / finalStats.answered) * 100) : 0;
+  els.overTitle.textContent = finalStats.completedAll ? "🏆 MISSION COMPLETE" : "💥 GAME OVER";
+  els.overMeta.textContent = run.label.toUpperCase() + " · " + run.questions.length + " QUESTIONS";
+  els.overMsg.textContent = finalStats.completedAll
+    ? "You cleared all " + finalStats.answered + " statements with " + G.lives + (G.lives === 1 ? " life" : " lives") + " to spare."
+    : "Your ship went down after " + finalStats.answered + " of " + G.queue.length + " statements.";
+  els.statScore.textContent = finalStats.score;
+  els.statAccuracy.textContent = accuracy + "%";
+  els.statAccuracyLab.textContent = "ACCURACY (" + finalStats.correct + "/" + finalStats.answered + ")";
+  els.statStreak.textContent = finalStats.bestStreak;
+  els.statBest.textContent = Math.max(progressFor(G.part).best || 0, finalStats.score);
+  els.statBestLab.textContent = "BEST SCORE · " + run.label.toUpperCase();
+  els.newBest.classList.toggle("hidden", !isNewBest);
+  els.replayMissedBtn.classList.toggle("hidden", G.missed.length === 0);
+  els.replayMissedBtn.textContent = "↻ REPLAY " + G.missed.length + " MISSED";
+  els.reviewWrap.classList.toggle("hidden", G.missed.length === 0);
+  els.flawless.classList.toggle("hidden", G.missed.length !== 0);
+  if (G.missed.length > 0) {
+    els.reviewHead.textContent = "REVIEW — " + G.missed.length + " MISSED";
+    els.reviewList.innerHTML = G.missed.map(function (q) {
+      return "<li><p class=\"revStmt\"><span class=\"revBadge arcade " + (q.answer ? "true" : "false") + "\">" +
+        (q.answer ? "TRUE" : "FALSE") + "</span>" + esc(q.statement) + "</p>" +
+        "<p class=\"revJust\">" + esc(q.justification) + "</p></li>";
+    }).join("");
+  }
+}
+
+/* ---------- geometry: saucers at the very top, ship at the very bottom ---------- */
+function shipMaxY() {
+  return G.h > 0 ? Math.max(0.78, Math.min(0.95, 1 - 42 / G.h)) : 0.94;
+}
+function shipMinY() { return shipMaxY() - 0.03; }
+function targetPos(value) {
+  var level = levelOf(G.index);
+  var speed = 0.55 + (level - 1) * 0.16;
+  var r = Math.max(32, Math.min(56, Math.min(G.w * 0.11, G.h * 0.09)));
+  var driftAmp = Math.min(G.w * 0.07, 26 + level * 7);
+  var baseX = G.w * (value ? 0.27 : 0.73);
+  var phaseOff = value ? 0 : Math.PI;
+  var rawX = baseX + Math.sin(G.t * speed + phaseOff) * driftAmp;
+  var rawY = r + 8 + Math.cos(G.t * speed * 1.35 + phaseOff) * 4;
+  return {
+    x: Math.max(r + 4, Math.min(G.w - r - 4, rawX)),
+    y: Math.max(r + 4, Math.min(G.h * 0.14, rawY)),
+    r: r
+  };
+}
+function fire(aimAt) {
+  if (G.phase !== "playing" || G.w === 0) return;
+  var now = performance.now();
+  if (now - G.lastFire < 190) return;
+  G.lastFire = now;
+  var sx = G.ship.x * G.w;
+  var sy = G.ship.y * G.h - 26;
+  var speed = Math.max(480, G.h * 0.85);
+  var vx = 0, vy = -speed;
+  if (aimAt) {
+    var dx = aimAt.x - sx, dy = aimAt.y - sy;
+    var len = Math.hypot(dx, dy) || 1;
+    vx = (dx / len) * speed;
+    vy = (dy / len) * speed;
+  }
+  G.bullets.push({ x: sx, y: sy, vx: vx, vy: vy });
+  sfx.laser();
+}
+
+/* ---------- canvas ---------- */
+var canvas = els.gameCanvas;
+var ctx = canvas.getContext("2d");
+function resize() {
+  var rect = els.playfield.getBoundingClientRect();
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  G.w = rect.width;
+  G.h = rect.height;
+  if (G.stars.length === 0) {
+    for (var i = 0; i < 150; i++) {
+      G.stars.push({
+        x: Math.random(), y: Math.random(),
+        speed: 0.008 + Math.random() * 0.05,
+        size: 0.6 + Math.random() * 1.8,
+        alpha: 0.25 + Math.random() * 0.75
+      });
+    }
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(els.playfield);
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", resize);
+
+function drawTarget(value) {
+  var tp = targetPos(value);
+  var x = tp.x, y = tp.y, r = tp.r;
+  var color = value ? TRUE_COLOR : FALSE_COLOR;
+  var pulse = 1 + Math.sin(G.t * 3 + (value ? 0 : 1.5)) * 0.04;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(pulse, pulse);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = value ? "rgba(34,211,238,0.10)" : "rgba(244,114,182,0.10)";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.28, r * 0.82, r * 0.3, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#141b42";
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.12, r * 0.42, r * 0.34, 0, Math.PI, Math.PI * 2);
+  ctx.fillStyle = value ? "rgba(34,211,238,0.35)" : "rgba(244,114,182,0.35)";
+  ctx.fill();
+  ctx.stroke();
+  for (var i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.arc(i * r * 0.32, r * 0.34, 3, 0, Math.PI * 2);
+    ctx.fillStyle = Math.sin(G.t * 6 + i * 1.4) > 0 ? "#fbbf24" : color;
+    ctx.fill();
+  }
+  ctx.font = "700 " + Math.max(15, r * 0.42) + "px 'Times New Roman', Times, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.fillText(value ? "TRUE" : "FALSE", 0, -r * 0.52);
+  ctx.restore();
+}
+function drawShip() {
+  var x = G.ship.x * G.w;
+  var y = G.ship.y * G.h;
+  ctx.save();
+  ctx.translate(x, y);
+  var shipScale = Math.max(0.72, Math.min(1, G.h / 720));
+  ctx.scale(shipScale, shipScale);
+  var flame = 16 + Math.random() * 12;
+  ctx.beginPath();
+  ctx.moveTo(-7, 18); ctx.lineTo(0, 18 + flame); ctx.lineTo(7, 18);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(251,191,36,0.85)";
+  ctx.shadowColor = "#f59e0b";
+  ctx.shadowBlur = 16;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.moveTo(-30, 20); ctx.lineTo(-10, 2); ctx.lineTo(-10, 20); ctx.closePath();
+  ctx.moveTo(30, 20); ctx.lineTo(10, 2); ctx.lineTo(10, 20); ctx.closePath();
+  ctx.fillStyle = "#1e2a63";
+  ctx.fill();
+  ctx.strokeStyle = TRUE_COLOR;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -30); ctx.lineTo(11, 8); ctx.lineTo(9, 20); ctx.lineTo(-9, 20); ctx.lineTo(-11, 8);
+  ctx.closePath();
+  var grad = ctx.createLinearGradient(0, -30, 0, 20);
+  grad.addColorStop(0, "#dbeafe");
+  grad.addColorStop(0.5, "#7dd3fc");
+  grad.addColorStop(1, "#2563eb");
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = "#bae6fd";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, -8, 4.5, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#0b1030";
+  ctx.fill();
+  ctx.restore();
+}
+
+var lastFrame = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  var dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000));
+  lastFrame = now;
+  if (G.w === 0 || G.h === 0) return;
+  var playing = G.phase === "playing";
+  var paused = G.phase === "paused";
+  if (!paused) G.t += dt;
+  var level = levelOf(G.index);
+
+  if (!paused) {
+    var starBoost = playing ? 1 + (level - 1) * 0.35 : 0.5;
+    G.stars.forEach(function (s) {
+      s.y += s.speed * starBoost * dt;
+      if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+    });
+    G.particles.forEach(function (p) {
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.985;
+      p.vy = p.vy * 0.985 + 60 * dt;
+    });
+    G.particles = G.particles.filter(function (p) { return p.life < p.maxLife; });
+    G.floaters.forEach(function (f) { f.life += dt; f.y -= 42 * dt; });
+    G.floaters = G.floaters.filter(function (f) { return f.life < 1.4; });
+    G.shake = Math.max(0, G.shake - dt * 46);
+    G.flash = Math.max(0, G.flash - dt * 1.4);
+  }
+
+  if (playing) {
+    var speed = 0.95;
+    var mx = 0, my = 0;
+    if (G.keys.left) mx -= 1;
+    if (G.keys.right) mx += 1;
+    if (G.keys.up) my -= 1;
+    if (G.keys.down) my += 1;
+    if (mx !== 0 || my !== 0) {
+      G.dragTarget = null;
+      G.ship.x += mx * speed * dt;
+      G.ship.y += my * speed * 0.75 * dt;
+    } else if (G.dragTarget) {
+      var k = Math.min(1, dt * 14);
+      G.ship.x += (G.dragTarget.x - G.ship.x) * k;
+      G.ship.y += (G.dragTarget.y - G.ship.y) * k;
+    }
+    G.ship.x = Math.max(0.06, Math.min(0.94, G.ship.x));
+    G.ship.y = Math.max(shipMinY(), Math.min(shipMaxY(), G.ship.y));
+
+    if (G.firing && !G.fireLock) fire();
+
+    var targets = [targetPos(true), targetPos(false)];
+    var values = [true, false];
+    var remaining = [];
+    var resolved = false;
+    for (var bi = 0; bi < G.bullets.length; bi++) {
+      var b = G.bullets[bi];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y < -20 || b.x < -20 || b.x > G.w + 20) continue;
+      var hit = false;
+      if (!resolved) {
+        for (var ti = 0; ti < 2; ti++) {
+          var tp = targets[ti];
+          if (Math.hypot(b.x - tp.x, b.y - tp.y) < tp.r + 4) {
+            hit = true;
+            resolved = true;
+            resolveRound(values[ti], tp.x, tp.y);
+            break;
+          }
+        }
+      }
+      if (!hit) remaining.push(b);
+    }
+    G.bullets = resolved ? [] : remaining;
+
+    if (!resolved && G.phase === "playing") {
+      G.timeLeft -= dt;
+      if (G.timeLeft <= 0) {
+        G.timeLeft = 0;
+        resolveRound(null);
+      }
+    }
+  }
+
+  var frac = G.timeTotal > 0 ? Math.max(0, G.timeLeft / G.timeTotal) : 0;
+  els.timerBar.style.width = (frac * 100) + "%";
+  els.timerBar.style.background = frac < 0.25 ? "#f87171" : frac < 0.5 ? "#fbbf24" : "#22d3ee";
+  els.timerText.textContent =
+    (G.phase === "playing" || G.phase === "paused") ? Math.ceil(G.timeLeft) + "s" : "";
+
+  G.ship.x = Math.max(0.06, Math.min(0.94, G.ship.x));
+  G.ship.y = Math.max(shipMinY(), Math.min(shipMaxY(), G.ship.y));
+
+  ctx.save();
+  if (G.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+  }
+  var bg = ctx.createLinearGradient(0, 0, 0, G.h);
+  bg.addColorStop(0, "#070b24");
+  bg.addColorStop(0.6, "#050816");
+  bg.addColorStop(1, "#0a0f33");
+  ctx.fillStyle = bg;
+  ctx.fillRect(-20, -20, G.w + 40, G.h + 40);
+
+  G.stars.forEach(function (s) {
+    ctx.globalAlpha = s.alpha;
+    ctx.fillStyle = "#c7d2fe";
+    ctx.beginPath();
+    ctx.arc(s.x * G.w, s.y * G.h, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  if (G.phase !== "over" && G.phase !== "start") {
+    drawTarget(true);
+    drawTarget(false);
+    drawShip();
+  }
+
+  if (G.hitFlash && G.phase === "feedback") {
+    var hf = G.hitFlash;
+    var color = hf.correct ? "#4ade80" : "#f87171";
+    var pulse = 0.65 + Math.sin(G.t * 7) * 0.35;
+    ctx.save();
+    ctx.globalAlpha = 0.28 + pulse * 0.3;
+    ctx.beginPath();
+    ctx.arc(hf.x, hf.y, 74, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = pulse;
+    ctx.beginPath();
+    ctx.arc(hf.x, hf.y, 74, 0, Math.PI * 2);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 26;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+    ctx.font = "700 44px 'Times New Roman', Times, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+    ctx.fillText(hf.correct ? "✓" : "✗", hf.x, hf.y);
+    ctx.restore();
+  }
+
+  G.bullets.forEach(function (b) {
+    ctx.save();
+    ctx.strokeStyle = "#fde68a";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#f59e0b";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - b.vx * 0.022, b.y - b.vy * 0.022);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  G.particles.forEach(function (p) {
+    ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  G.floaters.forEach(function (f) {
+    ctx.globalAlpha = Math.max(0, 1 - f.life / 1.4);
+    ctx.font = "700 26px 'Times New Roman', Times, serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = f.color;
+    ctx.shadowColor = f.color;
+    ctx.shadowBlur = 12;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.shadowBlur = 0;
+  });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  if (G.flash > 0) {
+    ctx.fillStyle = "rgba(" + G.flashColor + "," + G.flash + ")";
+    ctx.fillRect(0, 0, G.w, G.h);
+  }
+}
+
+/* ---------- input ---------- */
+var KEY_MAP = {
+  ArrowLeft: "left", a: "left", A: "left",
+  ArrowRight: "right", d: "right", D: "right",
+  ArrowUp: "up", w: "up", W: "up",
+  ArrowDown: "down", s: "down", S: "down"
+};
+window.addEventListener("keydown", function (e) {
+  var dir = KEY_MAP[e.key];
+  if (dir) {
+    e.preventDefault();
+    G.keys[dir] = true;
+    if (G.phase === "playing") {
+      if (dir === "left") G.ship.x = Math.max(0.06, G.ship.x - 0.035);
+      if (dir === "right") G.ship.x = Math.min(0.94, G.ship.x + 0.035);
+      if (dir === "up") G.ship.y = Math.max(shipMinY(), G.ship.y - 0.03);
+      if (dir === "down") G.ship.y = Math.min(shipMaxY(), G.ship.y + 0.03);
+    }
+    return;
+  }
+  if (e.key === " " || e.key === "Spacebar" || e.code === "Space" || e.key === "Enter") {
+    /* Let focused buttons (Launch, Next, tabs…) handle Enter/Space natively
+       on menu screens; during play, Space fires. */
+    var tag = document.activeElement && document.activeElement.tagName;
+    var isSpace = e.key === " " || e.key === "Spacebar" || e.code === "Space";
+    if (G.phase === "playing" && isSpace) {
+      e.preventDefault();
+      if (e.repeat) return;
+      ensureAudio();
+      if (!G.fireLock) {
+        G.firing = true;
+        G.lastFire = 0;
+        fire();
+      }
+    } else if (G.phase === "feedback" && tag !== "BUTTON") {
+      e.preventDefault();
+      if (e.repeat) return;
+      G.fireLock = true;
+      nextAfterFeedback();
+    } else if (G.phase === "start" && tag !== "BUTTON") {
+      e.preventDefault();
+      if (e.repeat) return;
+      ensureAudio();
+      var run = runById(selectedPart);
+      startRun(run.questions, run.id);
+    } else if (G.phase === "over" && e.key === "Enter" && tag !== "BUTTON") {
+      e.preventDefault();
+      if (e.repeat) return;
+      var run2 = runById(selectedPart);
+      startRun(run2.questions, run2.id);
+    }
+  }
+  if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+    if (G.phase === "playing") setPhase("paused");
+    else if (G.phase === "paused") setPhase("playing");
+  }
+});
+window.addEventListener("keyup", function (e) {
+  var dir = KEY_MAP[e.key];
+  if (dir) G.keys[dir] = false;
+  if (e.key === " " || e.key === "Spacebar" || e.code === "Space") {
+    G.firing = false;
+    G.fireLock = false;
+  }
+});
+
+canvas.addEventListener("pointerdown", function (e) {
+  ensureAudio();
+  if (G.phase !== "playing") return;
+  var rect = canvas.getBoundingClientRect();
+  var px = e.clientX - rect.left;
+  var py = e.clientY - rect.top;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  var values = [true, false];
+  for (var i = 0; i < 2; i++) {
+    var tp = targetPos(values[i]);
+    if (Math.hypot(px - tp.x, py - tp.y) < tp.r * 1.35) {
+      G.lastFire = 0;
+      fire({ x: tp.x, y: tp.y });
+      return;
+    }
+  }
+  G.dragTarget = {
+    x: Math.max(0.06, Math.min(0.94, px / G.w)),
+    y: Math.max(shipMinY(), Math.min(shipMaxY(), py / G.h))
+  };
+  G.lastFire = 0;
+  fire();
+});
+canvas.addEventListener("pointermove", function (e) {
+  if (G.phase !== "playing" || e.buttons === 0) return;
+  var rect = canvas.getBoundingClientRect();
+  G.dragTarget = {
+    x: Math.max(0.06, Math.min(0.94, (e.clientX - rect.left) / G.w)),
+    y: Math.max(shipMinY(), Math.min(shipMaxY(), (e.clientY - rect.top) / G.h))
+  };
+});
+
+function holdKey(dir, down) { G.keys[dir] = down; }
+function bindHold(btn, dir) {
+  var lastPointer = 0;
+  btn.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); ensureAudio(); lastPointer = performance.now(); holdKey(dir, true);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+    btn.addEventListener(ev, function () { holdKey(dir, false); });
+  });
+  /* Click fallback (keyboard focus + Enter, assistive tech): nudge once
+     when no real pointer press just handled it. */
+  btn.addEventListener("click", function () {
+    if (performance.now() - lastPointer < 400) return;
+    ensureAudio();
+    if (G.phase === "playing") {
+      G.ship.x = Math.max(0.06, Math.min(0.94, G.ship.x + (dir === "left" ? -0.07 : 0.07)));
+    }
+  });
+  btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+}
+bindHold(els.leftBtn, "left");
+bindHold(els.rightBtn, "right");
+var lastFirePointer = 0;
+els.fireBtn.addEventListener("pointerdown", function (e) {
+  e.preventDefault();
+  ensureAudio();
+  lastFirePointer = performance.now();
+  G.fireLock = false;
+  G.firing = true;
+  G.lastFire = 0;
+  fire();
+});
+els.fireBtn.addEventListener("click", function () {
+  if (performance.now() - lastFirePointer < 400) return;
+  ensureAudio();
+  G.fireLock = false;
+  G.lastFire = 0;
+  fire();
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+  els.fireBtn.addEventListener(ev, function () { G.firing = false; });
+});
+els.fireBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+function toggleMute() {
+  muted = !muted;
+  storeSet("anglo-prev-exams-muted", muted ? "1" : "0");
+  syncMute();
+}
+els.muteBtn.addEventListener("click", toggleMute);
+els.muteBtnStart.addEventListener("click", toggleMute);
+els.pauseBtn.addEventListener("click", function () {
+  if (G.phase === "playing") setPhase("paused");
+  else if (G.phase === "paused") setPhase("playing");
+});
+els.resumeBtn.addEventListener("click", function () { setPhase("playing"); });
+els.quitBtn.addEventListener("click", function () { resetToStart(selectedPart); });
+els.launchBtn.addEventListener("click", function () {
+  var run = runById(selectedPart);
+  startRun(run.questions, run.id);
+});
+els.nextBtn.addEventListener("click", nextAfterFeedback);
+els.playAgainBtn.addEventListener("click", function () {
+  var run = runById(G.part);
+  startRun(run.questions, run.id);
+});
+els.replayMissedBtn.addEventListener("click", function () {
+  startRun(G.missed.slice(), G.part);
+});
+els.choosePartBtn.addEventListener("click", function () { resetToStart(selectedPart); });
+
+/* Download a standalone copy of this very file, so the game can be
+   exported, emailed or opened offline as one HTML file. */
+els.downloadBtn.addEventListener("click", function () {
+  var clone = document.documentElement.cloneNode(true);
+  var html = "<!doctype html>\n" + clone.outerHTML;
+  var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "anglo-prev-exams.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+});
+
+/* ---------- init ---------- */
+G.part = selectedPart;
+syncMute();
+syncHud();
+resize();
+setPhase("start");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
